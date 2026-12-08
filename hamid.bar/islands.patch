@@ -1,6 +1,6 @@
---- /usr/share/omarchy/shell/plugins/bar/Bar.qml	2026-11-05 08:14:28.000000000 +0500
-+++ Bar.qml	2026-11-05 19:38:37.861841282 +0500
-@@ -360,6 +360,13 @@
+--- Bar.stock.qml	2026-12-05 11:09:43.925130184 +0500
++++ Bar.qml	2026-12-05 11:09:43.905425462 +0500
+@@ -404,6 +404,13 @@
        // untrusted bar a generic facade factory would let it retrieve another
        // third-party plugin's live service object.
        pluginShell = root.shell.pluginShellForBarEntry(key, moduleName)
@@ -14,7 +14,7 @@
      }
  
      if (pluginBarApis[key]) {
-@@ -715,6 +722,50 @@
+@@ -756,6 +763,50 @@
    readonly property bool vertical: position === "left" || position === "right"
    readonly property int barSize: vertical ? Style.bar.sizeVertical : Style.bar.sizeHorizontal
  
@@ -65,7 +65,7 @@
    // Display cutouts (a camera notch) the platform's own package describes in
    // the fixed platform root, which no environment variable moves. Most machines
    // have none. It is read as the shell starts (blockLoading), so a bar surface
-@@ -1707,6 +1758,67 @@
+@@ -1939,6 +1990,67 @@
      }
    }
  
@@ -133,27 +133,20 @@
    component BarPanel: PanelWindow {
      id: barWindow
  
-@@ -1724,7 +1836,7 @@
-     // An explicit zone instead of Auto: the reserved area stays the strip's
-     // thickness though the window spans its screen.
-     exclusionMode: root.barHidden ? ExclusionMode.Ignore : ExclusionMode.Normal
--    exclusiveZone: thickness
-+    exclusiveZone: surfaceThickness
- 
-     // While this window's widget or bar-move drag is live, the whole surface
-     // takes input (mask below), so the pointer never leaves the bar surface
-@@ -1778,6 +1890,8 @@
+@@ -1999,7 +2111,9 @@
+     }
  
      // The same thickness the bar publishes for its screen (screenBarSizes).
-     readonly property int thickness: root.thicknessFor(screen)
-+    // hamid: the strip is the pill plus the inset on the screen-edge side.
-+    readonly property int surfaceThickness: thickness + root.islandInset
-     // Where the center box starts along the bar, set by the drawn center
-     // sections. Hovering past it, over the clock, its trailing widgets and the
-     // right section, leaves the indicator peek shut.
-@@ -1828,15 +1942,12 @@
-     Item {
+-    readonly property int thickness: root.thicknessFor(screen)
++    // hamid: the surface is the pill plus the island inset on the screen-edge
++    // side, so the exclusive zone, size, parking and strip all follow it.
++    readonly property int thickness: root.thicknessFor(screen) + root.islandInset
+ 
+     // The surface is the strip and nothing more: a drag that strays off it
+     // keeps the pointer because the compositor holds a pressed surface's
+@@ -2162,15 +2276,12 @@
        id: barStrip
+       opacity: barWindow.settle === "" && !barWindow.resizeDue ? 1 : 0
  
 -      x: root.position === "right" ? parent.width - barWindow.thickness : 0
 -      y: root.position === "bottom" ? parent.height - barWindow.thickness : 0
@@ -170,9 +163,9 @@
 -      }
 +      // hamid: no strip paint; the islands carry it.
  
-       Loader {
-         anchors.fill: parent
-@@ -1946,21 +2057,29 @@
+       // Fills a clear or glassy bar with the theme background while the Quake
+       // console is down, along the same blend as the text (consoleBlend), so
+@@ -2280,21 +2391,29 @@
            drawn: !barWindow.centerBesideRight
          }
  
@@ -209,7 +202,7 @@
          }
  
          // Where a display notch covers the middle of the bar, the center
-@@ -1976,7 +2095,9 @@
+@@ -2310,7 +2429,9 @@
            anchors.right: rightModules.left
            anchors.rightMargin: Style.space(4)
            anchors.top: parent.top
@@ -219,7 +212,7 @@
          }
        }
      }
-@@ -1995,20 +2116,28 @@
+@@ -2329,20 +2450,28 @@
            pool: verticalPool
          }
  
@@ -254,7 +247,7 @@
          }
        }
      }
-@@ -2247,7 +2376,7 @@
+@@ -2581,7 +2710,7 @@
  
          required property string modelData
          readonly property bool edgeVertical: modelData === "left" || modelData === "right"
@@ -263,7 +256,7 @@
  
          x: modelData === "right" ? parent.width - edgeSize : 0
          y: modelData === "bottom" ? parent.height - edgeSize : 0
-@@ -2265,18 +2394,6 @@
+@@ -2599,18 +2728,6 @@
      }
    }
  
@@ -282,7 +275,7 @@
    // The gesture area under the whole bar, with the center sections drawn over
    // it in the middle of it.
    component CenterModules: Item {
-@@ -2292,6 +2409,10 @@
+@@ -2626,6 +2743,10 @@
  
      CenterSections {
        anchors.fill: parent
@@ -293,8 +286,8 @@
        window: centerRoot.window
        pool: centerRoot.pool
        active: centerRoot.drawn
-@@ -2333,6 +2454,29 @@
-       function onCenterSectionRevealHeldChanged() { sections.syncPeekEdge() }
+@@ -2661,6 +2782,29 @@
+       y: root.vertical ? centerBox.y - height : Math.round((sections.height - height) / 2)
      }
  
 +    // hamid: the center pill wraps begin list, box and end list, minus the
@@ -321,9 +314,9 @@
 +    }
 +
      ModuleList {
-       id: beginList
-       keys: sections.active ? root.layoutWidgets.sections.centerBegin : []
-@@ -2962,6 +3106,27 @@
+       id: endList
+       keys: sections.active ? root.layoutWidgets.sections.centerEnd : []
+@@ -3294,6 +3438,27 @@
  
      HoverHandler { id: moduleHover }
  
@@ -351,7 +344,7 @@
      // The widget at its own size. Lifted out by a drag, it folds away with
      // its room.
      Item {
-@@ -2996,35 +3161,6 @@
+@@ -3340,35 +3505,6 @@
          y: root.vertical ? section.y : Math.round((parent.height - across) / 2)
          z: 40
        }
