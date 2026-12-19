@@ -2001,7 +2001,7 @@ Item {
       : Util.alpha(root.barForeground, root.transparent ? 0.34 : 0.12), 1)
     radius: Math.min(width, height) / 2
 
-    Behavior on color { ColorAnimation { duration: 420; easing.type: Easing.InOutCubic } }
+    Behavior on color { ColorAnimation { duration: Style.duration(240); easing.type: Easing.OutCubic } }
   }
 
   component IslandGroups: Grid {
@@ -3456,7 +3456,7 @@ Item {
         && (typeof slot.activeItem.triggerPress === "function" || typeof slot.activeItem.open === "function")
         && slot.activeItem.ownIsland !== true ? 1 : 0
 
-      Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+      Behavior on opacity { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
     }
 
     // The widget at its own size. Lifted out by a drag, it folds away with

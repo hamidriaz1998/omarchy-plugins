@@ -37,7 +37,7 @@ BarWidget {
   }
 
   FileView {
-    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/monitor-workspaces"
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/monitors/workspaces"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
@@ -100,7 +100,7 @@ BarWidget {
   }
 
   function dispatch(expression) {
-    if (root.bar) root.bar.run("hyprctl dispatch " + Util.shellQuote(expression))
+    Hyprland.dispatch(expression)
   }
 
   function focusWorkspace(id) {
@@ -264,8 +264,8 @@ BarWidget {
     radius: Math.min(width, height) / 2
     color: Color.accent
 
-    Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-    Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on x { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
+    Behavior on y { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
   }
 
   GridLayout {
@@ -312,9 +312,9 @@ BarWidget {
         }
         onWheelMoved: function(delta) { root.scrollWorkspaces(delta) }
 
-        Behavior on fixedWidth { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-        Behavior on fixedHeight { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on fixedWidth { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
+        Behavior on fixedHeight { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Style.duration(200) } }
 
         Rectangle {
           anchors.centerIn: parent
@@ -323,7 +323,7 @@ BarWidget {
           radius: width / 2
           color: root.bar ? root.bar.background : Color.background
           scale: cell.shown ? 1 : 0
-          Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+          Behavior on scale { NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic } }
         }
 
         // Hover chip on the other workspaces; the shown one has the pill.
@@ -334,7 +334,7 @@ BarWidget {
           radius: Math.min(width, height) / 2
           color: Util.alpha(root.bar ? root.bar.barForeground : Color.foreground, 0.12)
           opacity: cell.tooltipHovered && !cell.shown ? 1 : 0
-          Behavior on opacity { NumberAnimation { duration: 140 } }
+          Behavior on opacity { NumberAnimation { duration: Style.duration(140) } }
         }
       }
     }

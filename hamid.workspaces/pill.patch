@@ -1,5 +1,5 @@
---- /usr/share/omarchy/shell/plugins/bar/widgets/Workspaces.qml	2026-11-05 08:14:28.000000000 +0500
-+++ Workspaces.qml	2026-11-05 19:43:47.177339786 +0500
+--- a/Workspaces.qml
++++ b/Workspaces.qml
 @@ -239,48 +239,103 @@
      function refresh(): void { root.broadcast("refresh") }
    }
@@ -29,8 +29,8 @@
 +    radius: Math.min(width, height) / 2
 +    color: Color.accent
 +
-+    Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-+    Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
++    Behavior on x { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
++    Behavior on y { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
 +  }
 +
    GridLayout {
@@ -86,9 +86,9 @@
          }
          onWheelMoved: function(delta) { root.scrollWorkspaces(delta) }
 +
-+        Behavior on fixedWidth { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-+        Behavior on fixedHeight { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-+        Behavior on opacity { NumberAnimation { duration: 200 } }
++        Behavior on fixedWidth { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
++        Behavior on fixedHeight { NumberAnimation { duration: Style.duration(280); easing.type: Easing.OutCubic } }
++        Behavior on opacity { NumberAnimation { duration: Style.duration(200) } }
 +
 +        Rectangle {
 +          anchors.centerIn: parent
@@ -97,7 +97,7 @@
 +          radius: width / 2
 +          color: root.bar ? root.bar.background : Color.background
 +          scale: cell.shown ? 1 : 0
-+          Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
++          Behavior on scale { NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic } }
 +        }
 +
 +        // Hover chip on the other workspaces; the shown one has the pill.
@@ -108,7 +108,7 @@
 +          radius: Math.min(width, height) / 2
 +          color: Util.alpha(root.bar ? root.bar.barForeground : Color.foreground, 0.12)
 +          opacity: cell.tooltipHovered && !cell.shown ? 1 : 0
-+          Behavior on opacity { NumberAnimation { duration: 140 } }
++          Behavior on opacity { NumberAnimation { duration: Style.duration(140) } }
 +        }
        }
      }

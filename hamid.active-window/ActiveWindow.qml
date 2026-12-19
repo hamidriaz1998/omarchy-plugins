@@ -2,13 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "AppName.js" as AppName
 
 BarWidget {
   id: root
   moduleName: "omarchy.active-window"
-
 
   readonly property var toplevel: ToplevelManager.activeToplevel
   readonly property string title: toplevel ? (toplevel.title || toplevel.appId || "") : ""
@@ -17,12 +17,19 @@ BarWidget {
   readonly property string appName: AppName.prettyAppName(toplevel ? toplevel.appId : "", setting("names", {}))
   readonly property int maxLabelWidth: Number(setting("maxWidth", 160))
 
+  readonly property bool tooltipHovered: visible && opacity > 0 && mouseArea.containsMouse
   visible: appName !== "" && !vertical
-  implicitWidth: visible ? Math.min(maxLabelWidth, labelText.implicitWidth) + Style.spacing.controlPaddingX * 2 : 0
+  implicitWidth: visible ? Math.min(maxLabelWidth, labelMetrics.advanceWidth) + Style.spacing.controlPaddingX * 2 : 0
   implicitHeight: barSize
 
+  TextMetrics {
+    id: labelMetrics
+    font: labelText.font
+    text: root.appName
+  }
+
   Behavior on implicitWidth {
-    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic }
   }
 
   Item {
@@ -38,7 +45,7 @@ BarWidget {
       anchors.left: parent.left
       width: parent.width
       text: root.appName
-      color: root.bar ? root.bar.barForeground : Color.foreground
+      color: root.bar ? root.bar.barForeground : Commons.Color.foreground
       font.family: root.bar ? root.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.body
       elide: Text.ElideRight
@@ -47,6 +54,7 @@ BarWidget {
   }
 
   MouseArea {
+    id: mouseArea
     anchors.fill: parent
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton

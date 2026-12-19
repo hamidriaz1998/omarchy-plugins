@@ -1,16 +1,16 @@
---- /usr/share/omarchy/shell/plugins/lock/LockView.qml	2026-08-14 01:55:49.000000000 +0500
-+++ LockView.qml	2026-08-14 15:36:26.250675135 +0500
+--- a/LockView.qml
++++ b/LockView.qml
 @@ -1,5 +1,6 @@
  import QtQuick
  import QtQuick.Effects
 +import Quickshell
  import qs.Commons
+ import qs.Commons as Commons
  import qs.Ui
+@@ -24,12 +25,19 @@
+   property bool viewReady: false
  
-@@ -18,12 +19,19 @@
-   property bool syncingPasswordText: false
- 
-   readonly property string placeholderText: "Enter Password"
+   readonly property string placeholderText: Commons.I18n.t("lock.enterPassword")
 -  readonly property int fieldWidth: 381
 -  readonly property int fieldHeight: 67
 -  readonly property int outlineThickness: 3
@@ -33,7 +33,7 @@
    // Space to keep clear on each side of the field for the fingerprint icon
    // (icon width plus a gap) so the centered dots never run under it.
    readonly property real fingerprintReserve: fingerprintConfigured ? Math.round(fingerprintIcon.implicitWidth + 12) : 0
-@@ -119,6 +127,37 @@
+@@ -156,6 +164,39 @@
        onPositionChanged: root.wakeRequested()
      }
  
@@ -45,24 +45,26 @@
 +    }
 +
 +    Text {
++      textFormat: Text.PlainText
 +      id: clockLabel
 +      anchors.horizontalCenter: parent.horizontalCenter
 +      anchors.verticalCenter: parent.verticalCenter
 +      anchors.verticalCenterOffset: root.clockOffset
-+      text: Qt.formatDateTime(lockClock.date, "hh:mm AP")
-+      color: Color.lock.text
++      text: lockClock.date.toLocaleString(Qt.locale(Commons.I18n.formatLocale), "hh:mm AP")
++      color: Commons.Color.lock.text
 +      font.family: Style.font.family
 +      font.pixelSize: 80
 +      horizontalAlignment: Text.AlignHCenter
 +    }
 +
 +    Text {
++      textFormat: Text.PlainText
 +      id: dateLabel
 +      anchors.horizontalCenter: parent.horizontalCenter
 +      anchors.verticalCenter: parent.verticalCenter
 +      anchors.verticalCenterOffset: root.dateOffset
-+      text: Qt.formatDateTime(lockClock.date, "dddd, MMMM dd")
-+      color: Color.lock.text
++      text: lockClock.date.toLocaleString(Qt.locale(Commons.I18n.formatLocale), "dddd, MMMM dd")
++      color: Commons.Color.lock.text
 +      font.family: Style.font.family
 +      font.pixelSize: 24
 +      horizontalAlignment: Text.AlignHCenter
@@ -71,14 +73,12 @@
      BorderSurface {
        id: inputField
        width: root.fieldWidth
-@@ -126,7 +165,9 @@
+@@ -163,7 +204,7 @@
        anchors.centerIn: parent
-       color: Color.lock.background
+       color: Commons.Color.lock.background
        borderSpec: root.inputBorderSpec
 -      radius: Style.cornerRadius
-+      // Pinned square like hyprlock's `rounding = 0`; Style.cornerRadius
-+      // tracks Hyprland's rounding and a theme could round this off.
 +      radius: 0
        clip: true
  
-       TextInput {
+       transform: Translate {

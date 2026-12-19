@@ -1,5 +1,5 @@
---- Bar.stock.qml	2026-12-05 11:09:43.925130184 +0500
-+++ Bar.qml	2026-12-05 11:09:43.905425462 +0500
+--- a/Bar.qml
++++ b/Bar.qml
 @@ -404,6 +404,13 @@
        // untrusted bar a generic facade factory would let it retrieve another
        // third-party plugin's live service object.
@@ -80,7 +80,7 @@
 +      : Util.alpha(root.barForeground, root.transparent ? 0.34 : 0.12), 1)
 +    radius: Math.min(width, height) / 2
 +
-+    Behavior on color { ColorAnimation { duration: 420; easing.type: Easing.InOutCubic } }
++    Behavior on color { ColorAnimation { duration: Style.duration(240); easing.type: Easing.OutCubic } }
 +  }
 +
 +  component IslandGroups: Grid {
@@ -338,7 +338,7 @@
 +        && (typeof slot.activeItem.triggerPress === "function" || typeof slot.activeItem.open === "function")
 +        && slot.activeItem.ownIsland !== true ? 1 : 0
 +
-+      Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
++      Behavior on opacity { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
 +    }
 +
      // The widget at its own size. Lifted out by a drag, it folds away with
