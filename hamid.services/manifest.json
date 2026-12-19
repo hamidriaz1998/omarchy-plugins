@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "hamid.services",
+  "name": "Services",
+  "version": "1.0.0",
+  "author": "Hamid",
+  "description": "Manage local services and read recent logs",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Services",
+    "description": "Manage daemons and view logs",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

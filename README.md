@@ -7,6 +7,7 @@ My personal [Omarchy](https://omarchy.org) shell plugins. Each `hamid.*` folder 
 | `hamid.bar` | the bar, with island styling |
 | `hamid.workspaces` | workspace pills |
 | `hamid.monitor` | monitor widget with drag-arrange and a brightness meter |
+| `hamid.services` | start and stop daemons, check status, and browse color-coded logs with momentum scrolling |
 | `hamid.active-window`, `hamid.clock`, `hamid.tray`, `hamid.indicators`, `hamid.privacy` | bar widgets |
 | `hamid.audio`, `hamid.bluetooth`, `hamid.network`, `hamid.power`, `hamid.soundpeats` | system popups |
 | `hamid.lock` | lock screen |
