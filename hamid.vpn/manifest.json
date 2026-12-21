@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "hamid.vpn",
+  "name": "VPN",
+  "version": "1.0.0",
+  "author": "hamid",
+  "description": "NordVPN and Mysterium in one location picker.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "VPN",
+    "description": "Choose a provider, save countries and manage your tunnel.",
+    "category": "Network",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
