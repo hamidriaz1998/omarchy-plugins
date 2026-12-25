@@ -28,8 +28,10 @@ BarWidget {
     return !w || expiredWindow(w) ? "\u2014" : strings.t("percent").arg(Commons.I18n.formatNumber(w.percent))
   }
   function barText(p) {
-    var session = p.windows.find(function(w) { return w.kind === "session" })
-    return percentText(session) + (p.status === "ok" ? "" : "*")
+    var highest = p.windows.reduce(function(top, w) {
+      return !expiredWindow(w) && (!top || w.percent > top.percent) ? w : top
+    }, null)
+    return percentText(highest) + (p.status === "ok" ? "" : "*")
   }
   function iconFor(id) { return Qt.resolvedUrl(id === "claude" ? "icons/claude.svg" : "icons/openai.svg") }
   function resetLine(r) {
