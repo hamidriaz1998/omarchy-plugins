@@ -13,6 +13,7 @@
   "resets.clears.weekly": "week only",
   "resets.clears.other": "other limit",
   "resets.expires": "use by %1",
+  "reset.at": "%1 \u00b7 %2, %3",
   "reset.passed": "Reset since last check",
   "reset.days": "Resets in %1d %2h",
   "reset.hours": "Resets in %1h %2m",

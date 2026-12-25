@@ -50,9 +50,15 @@ BarWidget {
     if (left <= 0) return strings.t("reset.passed")
     var days = Math.floor(left / 1440), hours = Math.floor(left % 1440 / 60), minutes = left % 60
     var n = function(v) { return Commons.I18n.formatNumber(v) }
-    if (days > 0) return strings.t("reset.days").arg(n(days)).arg(n(hours))
-    if (hours > 0) return strings.t("reset.hours").arg(n(hours)).arg(n(minutes))
-    return strings.t("reset.minutes").arg(n(minutes))
+    var wait = days > 0 ? strings.t("reset.days").arg(n(days)).arg(n(hours))
+      : hours > 0 ? strings.t("reset.hours").arg(n(hours)).arg(n(minutes))
+      : strings.t("reset.minutes").arg(n(minutes))
+    // Claude reports times a fraction short of the minute, so round before formatting.
+    var when = new Date(Math.round(w.resets / 60) * 60000)
+    var locale = Qt.locale(Commons.I18n.formatLocale)
+    return strings.t("reset.at").arg(wait)
+      .arg(when.toLocaleDateString(locale, "ddd d MMM"))
+      .arg(when.toLocaleTimeString(locale, Locale.ShortFormat))
   }
   function refresh(maxAge) {
     if (fetcher.running) return
@@ -240,6 +246,8 @@ BarWidget {
               }
               Label {
                 text: root.resetText(row.modelData)
+                width: parent.width
+                wrapMode: Text.WordWrap
                 visible: text !== ""
                 opacity: 0.6
                 font.pixelSize: Style.font.bodySmall
