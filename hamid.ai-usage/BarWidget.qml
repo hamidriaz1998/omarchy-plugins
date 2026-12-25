@@ -4,6 +4,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "pace.js" as Pace
 
 BarWidget {
   id: root
@@ -14,53 +15,75 @@ BarWidget {
   property var providers: []
   property real now: Date.now() / 1000
   property bool popupOpen: false
+  // Set by the card's switch, until the saved setting comes back round.
+  property string chosenDisplay: ""
+  readonly property bool showLeft: (chosenDisplay || setting("display", "used")) === "left"
   readonly property int interval: Number(setting("refreshIntervalSec", 300))
   readonly property string script: decodeURIComponent(Qt.resolvedUrl("usage.py").toString().slice(7))
+  readonly property var locale: Qt.locale(Commons.I18n.formatLocale)
   readonly property bool nearLimit: providers.some(function(p) {
-    return p.windows.some(function(w) { return !expiredWindow(w) && w.percent >= 85 })
+    return p.windows.some(function(w) { return !Pace.passed(w, now) && w.percent >= 85 })
   })
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
+  onSettingsChanged: chosenDisplay = ""
+
   function close() { popupOpen = false }
-  function expiredWindow(w) { return w.resets > 0 && w.resets <= now }
+  function number(v) { return Commons.I18n.formatNumber(v) }
+  function shown(percent) { return root.showLeft ? 100 - percent : percent }
   function percentText(w) {
-    return !w || expiredWindow(w) ? "\u2014" : strings.t("percent").arg(Commons.I18n.formatNumber(w.percent))
+    return !w || Pace.passed(w, now) ? "\u2014" : strings.t("percent").arg(number(shown(w.percent)))
   }
   function barText(p) {
     var highest = p.windows.reduce(function(top, w) {
-      return !expiredWindow(w) && (!top || w.percent > top.percent) ? w : top
+      return !Pace.passed(w, now) && (!top || w.percent > top.percent) ? w : top
     }, null)
     return percentText(highest) + (p.status === "ok" ? "" : "*")
   }
   function iconFor(id) { return Qt.resolvedUrl(id === "claude" ? "icons/claude.svg" : "icons/openai.svg") }
-  function resetLine(r) {
-    var text = strings.tn("resets.count", r.count).arg(Commons.I18n.formatNumber(r.count))
-      + " \u00b7 " + strings.t("resets.clears." + r.clears)
-    if (!r.expires) return text
-    var when = new Date(r.expires * 1000).toLocaleDateString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)
-    return text + " \u00b7 " + strings.t("resets.expires").arg(when)
+  function toggleDisplay() {
+    var next = root.showLeft ? "used" : "left"
+    root.chosenDisplay = next
+    if (root.bar) root.bar.run("omarchy bar set hamid.ai-usage display " + next)
   }
   function windowName(w) {
     if (w.kind === "session") return strings.t("session")
     if (w.kind === "weekly") return strings.t("weekly")
-    return w.scope ? strings.t("weekly.scoped").arg(w.scope) : strings.t("other")
+    return w.scope || strings.t("other")
   }
+  // Claude reports times a fraction short of the minute, so round before formatting.
+  function dateAt(seconds) { return new Date(Math.round(seconds / 60) * 60000) }
+  function clock(seconds) { return dateAt(seconds).toLocaleTimeString(locale, Locale.ShortFormat) }
+  function day(seconds, format) { return dateAt(seconds).toLocaleDateString(locale, format) }
   function resetText(w) {
     if (!w.resets) return ""
     var left = Math.floor((w.resets - now) / 60)
     if (left <= 0) return strings.t("reset.passed")
     var days = Math.floor(left / 1440), hours = Math.floor(left % 1440 / 60), minutes = left % 60
-    var n = function(v) { return Commons.I18n.formatNumber(v) }
-    var wait = days > 0 ? strings.t("reset.days").arg(n(days)).arg(n(hours))
-      : hours > 0 ? strings.t("reset.hours").arg(n(hours)).arg(n(minutes))
-      : strings.t("reset.minutes").arg(n(minutes))
-    // Claude reports times a fraction short of the minute, so round before formatting.
-    var when = new Date(Math.round(w.resets / 60) * 60000)
-    var locale = Qt.locale(Commons.I18n.formatLocale)
-    return strings.t("reset.at").arg(wait)
-      .arg(when.toLocaleDateString(locale, "ddd d MMM"))
-      .arg(when.toLocaleTimeString(locale, Locale.ShortFormat))
+    var wait = days > 0 ? strings.t("reset.days").arg(number(days)).arg(number(hours))
+      : hours > 0 ? strings.t("reset.hours").arg(number(hours)).arg(number(minutes))
+      : strings.t("reset.minutes").arg(number(minutes))
+    return strings.t("reset.at").arg(day(w.resets, "ddd d MMM")).arg(clock(w.resets)).arg(wait)
+  }
+  function budgetText(w) {
+    var share = Pace.perDay(w, now)
+    if (share < 0) return ""
+    if (w.resets - now <= 86400) return strings.t("budget.last").arg(number(share))
+    return strings.t("budget.day").arg(number(share))
+  }
+  function verdictText(v) {
+    if (v.state === "full") return strings.t("verdict.full")
+    if (v.state === "ok") return strings.t("verdict.ok")
+    if (v.state !== "out") return ""
+    return strings.t("verdict.out").arg(v.at - now < 86400 ? clock(v.at) : day(v.at, "ddd"))
+  }
+  function ticketCount(p) {
+    return (p.resets || []).reduce(function(sum, r) { return sum + r.count }, 0)
+  }
+  function ticketLine(r) {
+    var text = "\u{1F39F} " + strings.t("resets.clears." + r.clears)
+    return r.expires ? text + " \u00b7 " + strings.t("resets.expires").arg(day(r.expires, "ddd d MMM")) : text
   }
   function refresh(maxAge) {
     if (fetcher.running) return
@@ -178,19 +201,25 @@ BarWidget {
     font.pixelSize: Style.font.body
   }
 
+  component Note: Label {
+    opacity: 0.6
+    font.pixelSize: Style.font.bodySmall
+    wrapMode: Text.WordWrap
+  }
+
   PopupCard {
     id: popup
     anchorItem: root
     bar: root.bar
     owner: root
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(300))
+    contentWidth: popup.fittedContentWidth(Style.space(360))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
     Column {
       id: column
       width: parent.width
-      spacing: Style.space(14)
+      spacing: Style.space(18)
 
       Label {
         visible: !root.providers.length
@@ -203,78 +232,154 @@ BarWidget {
         Column {
           id: card
           required property var modelData
+          readonly property var verdict: modelData.status === "ok"
+            ? Pace.verdict(modelData.windows, root.now) : { state: "", at: 0 }
+          readonly property int tickets: root.ticketCount(modelData)
           width: column.width
-          spacing: Style.space(6)
+          spacing: Style.space(8)
 
-          Label {
-            text: card.modelData.plan ? card.modelData.name + " \u00b7 " + card.modelData.plan : card.modelData.name
-            font.pixelSize: Style.font.subtitle
-            font.bold: true
+          Item {
+            width: parent.width
+            height: title.implicitHeight
+
+            Row {
+              id: title
+              spacing: Style.space(6)
+              Mark {
+                anchors.verticalCenter: parent.verticalCenter
+                source: root.iconFor(card.modelData.id)
+                tint: Commons.Color.popups.text
+              }
+              Label {
+                text: card.modelData.name
+                font.pixelSize: Style.font.subtitle
+                font.bold: true
+              }
+              Label {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: text !== ""
+                text: card.modelData.plan
+                opacity: 0.5
+              }
+              Label {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: card.tickets > 0
+                text: "\u{1F39F} \u00d7" + root.number(card.tickets)
+              }
+            }
+            Label {
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              readonly property bool warn: card.verdict.state === "out" || card.verdict.state === "full"
+              text: root.verdictText(card.verdict)
+              color: warn ? Commons.Color.urgent : Commons.Color.popups.text
+              opacity: warn ? 1 : 0.6
+            }
           }
-          Label {
+
+          Note {
             width: parent.width
             visible: card.modelData.status !== "ok"
-            wrapMode: Text.WordWrap
-            opacity: 0.7
             text: strings.t("status." + card.modelData.status + "." + card.modelData.id)
           }
+
           Repeater {
             model: card.modelData.windows
 
             Column {
-              id: row
+              id: limit
               required property var modelData
-              readonly property bool passed: root.expiredWindow(modelData)
+              readonly property bool passed: Pace.passed(modelData, root.now)
+              readonly property real gone: Pace.elapsed(modelData, root.now)
+              readonly property bool hot: !passed
+                && (modelData.percent >= 85 || Pace.runsOut(modelData, root.now) > 0)
+              readonly property real indent: Style.space(52)
               width: card.width
-              spacing: Style.space(3)
+              spacing: Style.space(2)
 
               Item {
                 width: parent.width
                 height: name.implicitHeight
-                Label { id: name; anchors.left: parent.left; text: root.windowName(row.modelData) }
-                Label { anchors.right: parent.right; text: root.percentText(row.modelData) }
-              }
-              Rectangle {
-                width: parent.width
-                height: Style.space(4)
-                radius: height / 2
-                color: Qt.alpha(Commons.Color.popups.text, 0.15)
+
+                Label { id: name; text: root.windowName(limit.modelData); width: limit.indent; elide: Text.ElideRight }
                 Rectangle {
-                  height: parent.height
-                  radius: parent.radius
-                  width: row.passed ? 0 : parent.width * row.modelData.percent / 100
-                  color: row.modelData.percent >= 85 ? Commons.Color.urgent : Commons.Color.accent
+                  id: track
+                  x: limit.indent
+                  width: parent.width - limit.indent - value.width - Style.space(10)
+                  height: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  radius: Style.space(2)
+                  color: Qt.alpha(Commons.Color.popups.text, 0.15)
+
+                  Rectangle {
+                    height: parent.height
+                    radius: parent.radius
+                    width: limit.passed ? 0 : parent.width * root.shown(limit.modelData.percent) / 100
+                    color: limit.hot ? Commons.Color.urgent : Commons.Color.accent
+                  }
+                  // Where an even pace would have the bar by now.
+                  Rectangle {
+                    visible: limit.gone >= 0
+                    x: Math.round((track.width - width) * (root.showLeft ? 1 - limit.gone : limit.gone))
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(2, Style.space(2))
+                    height: parent.height + Style.space(6)
+                    color: Commons.Color.popups.text
+                  }
+                }
+                Label {
+                  id: value
+                  anchors.right: parent.right
+                  width: Style.space(root.showLeft ? 72 : 40)
+                  horizontalAlignment: Text.AlignRight
+                  text: root.showLeft && !limit.passed
+                    ? strings.t("left").arg(root.number(root.shown(limit.modelData.percent)))
+                    : root.percentText(limit.modelData)
                 }
               }
-              Label {
-                text: root.resetText(row.modelData)
-                width: parent.width
-                wrapMode: Text.WordWrap
+              Note {
+                x: limit.indent
+                width: parent.width - x
                 visible: text !== ""
-                opacity: 0.6
-                font.pixelSize: Style.font.bodySmall
+                text: root.resetText(limit.modelData)
+              }
+              Note {
+                x: limit.indent
+                width: parent.width - x
+                visible: text !== ""
+                text: root.budgetText(limit.modelData)
               }
             }
           }
-          Label {
-            width: parent.width
-            visible: !(card.modelData.resets || []).length && card.modelData.status === "ok"
-            text: strings.t("resets.none")
-            opacity: 0.6
-            font.pixelSize: Style.font.bodySmall
-          }
+
           Repeater {
             model: card.modelData.resets || []
 
-            Label {
+            Note {
               required property var modelData
               width: card.width
-              wrapMode: Text.WordWrap
-              text: root.resetLine(modelData)
+              text: root.ticketLine(modelData)
               color: Commons.Color.accent
-              font.pixelSize: Style.font.bodySmall
+              opacity: 1
             }
           }
+        }
+      }
+
+      Label {
+        anchors.right: parent.right
+        visible: root.providers.length > 0
+        text: (root.showLeft ? strings.t("show.left") : strings.t("show.used")) + " \u21c4"
+        opacity: toggle.containsMouse ? 1 : 0.5
+        font.pixelSize: Style.font.bodySmall
+
+        MouseArea {
+          id: toggle
+          anchors.fill: parent
+          anchors.margins: -Style.space(6)
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.toggleDisplay()
         }
       }
     }
