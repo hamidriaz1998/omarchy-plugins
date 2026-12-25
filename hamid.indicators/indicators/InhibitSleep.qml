@@ -2,6 +2,9 @@ import QtQuick
 import qs.Ui
 
 BarIndicator {
+  // Spider Verse: inactive icons were drawn at 45% and vanished on this bar.
+  onOpacityChanged: if (Math.abs(opacity - 0.45) < 0.001) opacity = 0.9
+
   id: root
 
   // State lives on the widget root (indicatorHost): this QML is instantiated

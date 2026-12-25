@@ -4,6 +4,9 @@ import Quickshell.Io
 import qs.Ui
 
 BarIndicator {
+  // Spider Verse: inactive icons were drawn at 45% and vanished on this bar.
+  onOpacityChanged: if (Math.abs(opacity - 0.45) < 0.001) opacity = 0.9
+
   id: root
 
   property int reminderCount: 0
