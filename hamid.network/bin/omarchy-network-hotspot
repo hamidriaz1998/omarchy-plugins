@@ -323,11 +323,16 @@ cmd_start_exclusive() {
   fi
 
   if [[ $had_profile == yes ]]; then
+    # NM 1.58 rejects `channel 0' (auto) on modify, and a stale explicit
+    # channel from the other band is invalid for the new band, so reset
+    # to a valid default channel for the target band.
+    local default_channel=6
+    [[ $nm_band == a ]] && default_channel=157
     nmcli connection modify "$CON_NAME" \
       connection.interface-name "$iface" \
       802-11-wireless.ssid "$ssid" \
       802-11-wireless.band "$nm_band" \
-      802-11-wireless.channel 0 >/dev/null
+      802-11-wireless.channel "$default_channel" >/dev/null
   else
     nmcli connection add type wifi ifname "$iface" con-name "$CON_NAME" autoconnect no \
       802-11-wireless.mode ap 802-11-wireless.band "$nm_band" ssid "$ssid" \
