@@ -8,6 +8,7 @@ My personal [Omarchy](https://omarchy.org) shell plugins. Each `hamid.*` folder 
 | `hamid.workspaces` | workspace pills |
 | `hamid.monitor` | monitor widget with drag-arrange and a brightness meter |
 | `hamid.vpn` | connect to NordVPN or Mysterium, search countries and cities, and pin favorite countries |
+| `hamid.ai-usage` | Claude and Codex usage and banked limit resets, read from the Claude Code and OpenCode logins (to be offered Claude resets it identifies itself as Claude Code) |
 | `hamid.services` | start and stop daemons, check status, and browse color-coded logs with momentum scrolling |
 | `hamid.active-window`, `hamid.clock`, `hamid.tray`, `hamid.indicators`, `hamid.privacy` | bar widgets |
 | `hamid.audio`, `hamid.bluetooth`, `hamid.network`, `hamid.power`, `hamid.soundpeats` | system popups |

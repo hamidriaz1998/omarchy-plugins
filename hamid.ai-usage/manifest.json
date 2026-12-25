@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "hamid.ai-usage",
+  "name": "AI Usage",
+  "version": "1.0.0",
+  "author": "hamid",
+  "description": "Claude and Codex plan usage and banked limit resets, read from Claude Code and OpenCode logins. Asks both services every few minutes.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "AI Usage",
+    "description": "Claude and Codex usage windows, reset times and banked resets",
+    "category": "AI",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": { "refreshIntervalSec": 300 },
+    "schema": [
+      { "key": "refreshIntervalSec", "type": "integer", "label": "Refresh interval (seconds, 0 to refresh only by hand)", "min": 0, "max": 3600, "step": 60, "defaultValue": 300 }
+    ]
+  }
+}
